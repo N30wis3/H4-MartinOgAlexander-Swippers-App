@@ -1,8 +1,10 @@
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
-// The root layout (_layout.tsx) handles all routing on launch based on
-// session state. This screen only exists so Expo Router has something
-// to resolve to before that redirect happens — it renders nothing.
-export default function Index() {
-  return <View />;
+/** Placeholder until the room list exists. */
+export default function RoomsScreen() {
+  return (
+    <View>
+      <Text>Rooms</Text>
+    </View>
+  );
 }

@@ -1,0 +1,6 @@
+[
+  { "id": "6b1f0c2e-7d34-4a8e-9c11-2f5a1e7b9d01", "name": "General", "description": "Say hi to everyone" },
+  { "id": "6b1f0c2e-7d34-4a8e-9c11-2f5a1e7b9d02", "name": "Training", "description": "Plan sessions and share tips" },
+  { "id": "6b1f0c2e-7d34-4a8e-9c11-2f5a1e7b9d03", "name": "Memes", "description": "Share something funny" },
+  { "id": "6b1f0c2e-7d34-4a8e-9c11-2f5a1e7b9d04", "name": "Help", "description": "Ask questions and get answers" }
+]
