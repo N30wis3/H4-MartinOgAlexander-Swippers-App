@@ -26,6 +26,7 @@ function Navigation() {
     <Stack>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" options={{ title: 'Rooms' }} />
+        <Stack.Screen name="rooms/[roomId]" options={{ title: 'Chat' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
