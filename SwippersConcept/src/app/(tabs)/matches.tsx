@@ -35,7 +35,7 @@ export default function MatchesScreen() {
         <FlatList
           data={entries}
           keyExtractor={(e) => e.match.id}
-          ListHeaderComponent={fresh.length > 0 ? <NewMatches entries={fresh} /> : null}
+          ListHeaderComponent={fresh.length > 0 ? <NewMatches entries={fresh} /> : undefined}
           renderItem={({ item }) => <MatchRow entry={item} />}
           contentContainerStyle={styles.list}
         />

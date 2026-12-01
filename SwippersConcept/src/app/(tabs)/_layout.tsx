@@ -11,7 +11,7 @@ type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
 function tabIcon(name: IconName, focusedName: IconName) {
   return ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
-    <MaterialCommunityIcons name={focused ? focusedName : name} size={size} color={color} />
+    <MaterialCommunityIcons name={focused ? focusedName : name} size={size} color={typeof color === 'string' ? color : undefined} />
   );
 }
 

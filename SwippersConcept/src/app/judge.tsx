@@ -108,7 +108,7 @@ export default function JudgeDashboard() {
                 When two matched fighters request a judge, they'll show up here.
               </AppText>
             </View>
-          ) : null
+          ) : undefined
         }
       />
     </Screen>

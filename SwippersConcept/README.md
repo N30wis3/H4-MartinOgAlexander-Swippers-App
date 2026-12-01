@@ -1,6 +1,6 @@
 # Swippers Concept
 
-A self-contained **React Native + Expo (SDK 57)** concept of the Swippers mobile app: find fair
+A self-contained **React Native + Expo (SDK 58)** concept of the Swippers mobile app: find fair
 sparring partners for combat sports by swiping. It lives next to the main `Swippers/` app and
 does not touch it.
 
@@ -121,5 +121,10 @@ candidates first; the rest are ranked by score, then by distance.
 - Height, weight and age are picked as **classes** (`domain/classes.ts`), not exact numbers.
   Sparring is adults-only (18+).
 - Icons and splash use the default Expo assets; a real logo is still to be added.
-- Expo SDK 57 differs from older versions: tabs come from `expo-router/js-tabs`, and the swipe
-  gesture uses `scheduleOnRN` from `react-native-worklets`.
+- Expo SDK 58 differs from older versions: tabs come from `expo-router/js-tabs`, the swipe
+  gesture uses `scheduleOnRN` from `react-native-worklets`, and a route group with no `index`
+  (like `(auth)`) no longer opens its anchor screen, so the welcome screen is `(auth)/index.tsx`.
+- The swipe deck uses `Gesture.Pan()`, which react-native-gesture-handler 3 marks as deprecated
+  (still works; the replacement is the `usePanGesture` hook).
+- After pulling dependency changes, run `npm install`. If `npx expo install --check` fails with an
+  `ERESOLVE` error, delete `package-lock.json` and `node_modules`, then run `npm install` again.

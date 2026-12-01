@@ -32,8 +32,6 @@ function Stat({ icon, text }: { icon: IconName; text: string }) {
   );
 }
 
-// The swipe card (FK.02): photo, name, age, height, weight, martial art and
-// distance, plus level, bio and the fair-match score.
 export function ProfileCard({ profile, distanceKm, score, onReport }: Props) {
   const gradient = gradientFor(profile.id);
 
