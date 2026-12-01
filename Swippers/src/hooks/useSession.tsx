@@ -2,10 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Alert, AppState } from 'react-native';
 
 import { toAppError } from '../lib/errors';
+import { releaseDevice, syncDevice } from '../lib/roomChoice';
 import { resolveSession, type SessionState } from '../lib/session';
 import { supabase } from '../lib/supabase';
+import { choiceRepository } from '../repositories/choiceRepository';
 import { profileRepository } from '../repositories/profileRepository';
+import { serverRepository } from '../repositories/serverRepository';
 import { authService, type Provider } from '../services/authService';
+import { notificationService } from '../services/notificationService';
 
 type Session = {
   state: SessionState | { status: 'loading' };
@@ -60,6 +64,24 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
 
+  // Ties this phone's notifications to whoever is signed in.
+  const userId = state.status === 'signed-in' ? state.profile.id : null;
+  useEffect(() => {
+    if (!userId) return;
+    const sync = () =>
+      void syncDevice({
+        lastDevice: choiceRepository.lastDevice,
+        currentDevice: notificationService.currentDevice,
+        saveDevice: choiceRepository.saveDevice,
+        setDevice: serverRepository.setDevice,
+      });
+    sync();
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next === 'active') sync();
+    });
+    return () => appState.remove();
+  }, [userId]);
+
   const session = useMemo<Session>(
     () => ({
       state,
@@ -67,6 +89,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         if ((await authService.signIn(provider)) === 'signed-in') await refresh();
       },
       async signOut() {
+        await releaseDevice({
+          lastDevice: choiceRepository.lastDevice,
+          removeDevice: serverRepository.removeDevice,
+        });
         try {
           await authService.signOut();
         } catch (error) {

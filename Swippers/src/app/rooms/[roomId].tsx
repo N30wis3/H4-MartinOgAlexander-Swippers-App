@@ -1,19 +1,23 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useCallback } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Composer } from '@/components/Composer';
 import { ErrorState } from '@/components/ErrorState';
 import { MessageItem } from '@/components/MessageItem';
+import { NotificationBell } from '@/components/NotificationBell';
 import { findRoom } from '@/config/rooms';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
 import { photoRepository } from '@/repositories/photoRepository';
+import type { MessageContent } from '@/models/message';
 import type { Room } from '@/models/room';
 
 import { useMessages } from '../../hooks/useMessages';
 import { usePhotoSending } from '../../hooks/usePhotoSending';
+import { useRoomNotifications } from '../../hooks/useRoomNotifications';
 import { useSession } from '../../hooks/useSession';
 
 /** An open chat room. Also the target of notification links. */
@@ -43,7 +47,16 @@ function Chat({ room, userId }: { room: Room; userId: string }) {
     room.id,
     userId,
   );
-  const photos = usePhotoSending(userId, send);
+  const { enabled, toggle, askAfterSend } = useRoomNotifications(userId, room);
+  // The first message in a room leads to the notification question.
+  const sendAndAsk = useCallback(
+    async (content: MessageContent) => {
+      await send(content);
+      void askAfterSend();
+    },
+    [send, askAfterSend],
+  );
+  const photos = usePhotoSending(userId, sendAndAsk);
   const now = new Date();
 
   return (
@@ -51,7 +64,13 @@ function Chat({ room, userId }: { room: Room; userId: string }) {
       behavior="padding"
       keyboardVerticalOffset={headerHeight}
       style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: room.name, headerLargeTitleEnabled: false }} />
+      <Stack.Screen
+        options={{
+          title: room.name,
+          headerLargeTitleEnabled: false,
+          headerRight: () => <NotificationBell enabled={enabled} onPress={toggle} />,
+        }}
+      />
       {status === 'loading' ? (
         <ActivityIndicator style={styles.screen} color={colors.primary} />
       ) : status === 'error' ? (
@@ -91,7 +110,7 @@ function Chat({ room, userId }: { room: Room; userId: string }) {
             <Composer
               busy={photos.busy}
               onPickPhoto={photos.addPhoto}
-              onSendText={(text) => send({ kind: 'text', text })}
+              onSendText={(text) => sendAndAsk({ kind: 'text', text })}
             />
           </View>
         </>

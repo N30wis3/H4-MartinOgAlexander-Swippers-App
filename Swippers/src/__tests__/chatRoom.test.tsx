@@ -26,6 +26,10 @@ jest.mock('../hooks/useSession', () => ({
 const mockFeed = jest.fn();
 jest.mock('../hooks/useMessages', () => ({ useMessages: () => mockFeed() }));
 jest.mock('../hooks/usePhotoSending', () => ({ usePhotoSending: () => ({ busy: false, addPhoto: jest.fn() }) }));
+const mockAsk = jest.fn();
+jest.mock('../hooks/useRoomNotifications', () => ({
+  useRoomNotifications: () => ({ enabled: false, toggle: jest.fn(), askAfterSend: mockAsk }),
+}));
 jest.mock('../repositories/photoRepository', () => ({ photoRepository: { url: (p: string) => p } }));
 
 const ready = {
@@ -76,4 +80,17 @@ test('a failed load can be retried', async () => {
 
   await fireEvent.press(screen.getByText('Try again'));
   expect(retry).toHaveBeenCalled();
+});
+
+test('sending a message leads to the notification question', async () => {
+  mockRoomId = ROOMS[0].id;
+  const send = jest.fn(async () => {});
+  mockFeed.mockReturnValue({ ...ready, send });
+  await render(<ChatRoomScreen />);
+
+  await fireEvent.changeText(screen.getByPlaceholderText('Message'), 'hi');
+  await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+
+  expect(send).toHaveBeenCalledWith({ kind: 'text', text: 'hi' });
+  expect(mockAsk).toHaveBeenCalled();
 });

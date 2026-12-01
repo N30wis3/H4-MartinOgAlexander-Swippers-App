@@ -78,6 +78,15 @@ test('a notification choice is saved with the device', async () => {
   assert.deepEqual(store.devicesFor(ROOM_IDS[0], 'x'), [{ userId: 'u1', device }]);
 });
 
+test('turning notifications off needs no device', async () => {
+  const { call, store } = await start();
+  await call('PUT', notifications, 'u1', { enabled: true, device });
+
+  assert.equal((await call('PUT', notifications, 'u1', { enabled: false })).status, 204);
+
+  assert.equal(store.devicesFor(ROOM_IDS[0], 'x').length, 0);
+});
+
 test('a device can be registered and removed', async () => {
   const { call, store } = await start();
   store.setChoice('u1', ROOM_IDS[0], true);

@@ -49,8 +49,8 @@ export function createServerRepository({ baseUrl, getToken, fetchImpl, timeoutMs
     setDevice: (device: Device) => call('PUT', '/device', { device }),
     /** Stops the user's notifications to this device. */
     removeDevice: (device: Device) => call('DELETE', '/device', { device }),
-    /** Saves whether the user wants notifications from a room. */
-    setChoice: (roomId: string, enabled: boolean, device: Device) =>
+    /** Saves whether the user wants notifications from a room. Yes needs a device. */
+    setChoice: (roomId: string, enabled: boolean, device?: Device) =>
       call('PUT', `/rooms/${roomId}/notifications`, { enabled, device }),
   };
 }

@@ -87,7 +87,8 @@ export function createApi({ db, store }: { db: Db; store: Store }) {
       const userId = await allowedUser(request);
       const body = await readBody(request);
       if (typeof body.enabled !== 'boolean') throw new HttpError(400, '"enabled" must be true or false.');
-      store.setDevice(userId, toDevice(body.device));
+      // Saying no needs no device; saying yes does.
+      if (body.enabled || body.device !== undefined) store.setDevice(userId, toDevice(body.device));
       store.setChoice(userId, roomId, body.enabled);
       return { status: 204 };
     }

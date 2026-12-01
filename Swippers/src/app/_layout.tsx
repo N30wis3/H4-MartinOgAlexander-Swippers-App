@@ -5,14 +5,18 @@ import { useColorScheme } from 'react-native';
 
 import { ErrorState } from '@/components/ErrorState';
 import { Colors } from '@/constants/theme';
+import { useNotificationNavigation } from '@/hooks/useNotificationNavigation';
 import { SessionProvider, useSession } from '@/hooks/useSession';
+import { configureForegroundNotifications } from '@/services/notificationService';
 
 SplashScreen.preventAutoHideAsync();
+configureForegroundNotifications();
 
 /** Shows the splash screen until the login is known, then the matching screens. */
 function Navigation() {
   const { state, retry } = useSession();
   const loading = state.status === 'loading';
+  useNotificationNavigation(state.status === 'signed-in');
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
