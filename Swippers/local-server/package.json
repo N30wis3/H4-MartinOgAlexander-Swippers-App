@@ -1,0 +1,20 @@
+{
+  "name": "swippers-local-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runs on the developer's Mac: room membership and push notifications for the chat app.",
+  "scripts": {
+    "server": "tsx --env-file-if-exists=.env src/index.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "firebase-admin": "^14.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  }
+}
