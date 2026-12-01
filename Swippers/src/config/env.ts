@@ -11,3 +11,14 @@ export function supabaseSettings(): { url: string; anonKey: string } {
   }
   return { url, anonKey };
 }
+
+/**
+ * Where the local server runs. The Android emulator reaches the Mac as
+ * 10.0.2.2. Set EXPO_PUBLIC_LOCAL_SERVER_URL to override, e.g. for a real phone.
+ */
+export function localServerUrl(platform: string): string {
+  return (
+    process.env.EXPO_PUBLIC_LOCAL_SERVER_URL ||
+    `http://${platform === 'android' ? '10.0.2.2' : 'localhost'}:4000`
+  );
+}
