@@ -1,0 +1,92 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AppState } from 'react-native';
+
+import { toAppError } from '../lib/errors';
+import { resolveSession, type SessionState } from '../lib/session';
+import { supabase } from '../lib/supabase';
+import { profileRepository } from '../repositories/profileRepository';
+import { authService, type Provider } from '../services/authService';
+
+type Session = {
+  state: SessionState | { status: 'loading' };
+  signIn(provider: Provider): Promise<void>;
+  signOut(): Promise<void>;
+  retry(): void;
+};
+
+const SessionContext = createContext<Session | null>(null);
+
+/** Keeps track of the login for the whole app. */
+export function SessionProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<Session['state']>({ status: 'loading' });
+  // Only the newest check may change the state.
+  const latest = useRef(0);
+
+  const refresh = useCallback(async () => {
+    const check = ++latest.current;
+    const next = await resolveSession({
+      getUser: authService.getUser,
+      ensureProfile: profileRepository.ensureProfile,
+    });
+    if (check !== latest.current) return;
+
+    if (next.status === 'banned') {
+      Alert.alert('Account blocked', 'This account is banned.');
+      await authService.signOut().catch(() => {});
+      setState({ status: 'signed-out' });
+      return;
+    }
+    setState(next);
+  }, []);
+
+  useEffect(() => {
+    // The state is only set after the saved login has been read, not during the effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    refresh();
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        latest.current += 1;
+        setState({ status: 'signed-out' });
+      }
+    });
+    // Supabase only needs to renew the login while the app is open.
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next === 'active') supabase.auth.startAutoRefresh();
+      else supabase.auth.stopAutoRefresh();
+    });
+    return () => {
+      data.subscription.unsubscribe();
+      appState.remove();
+    };
+  }, [refresh]);
+
+  const session = useMemo<Session>(
+    () => ({
+      state,
+      async signIn(provider) {
+        if ((await authService.signIn(provider)) === 'signed-in') await refresh();
+      },
+      async signOut() {
+        try {
+          await authService.signOut();
+        } catch (error) {
+          Alert.alert('Could not sign out', toAppError(error, 'Try again.').message);
+        }
+      },
+      retry() {
+        setState({ status: 'loading' });
+        refresh();
+      },
+    }),
+    [state, refresh],
+  );
+
+  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+}
+
+/** The current login and the actions on it. */
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error('useSession needs a SessionProvider.');
+  return session;
+}

@@ -1,6 +1,52 @@
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 
-/** Root navigation. */
+import { ErrorState } from '@/components/ErrorState';
+import { Colors } from '@/constants/theme';
+import { SessionProvider, useSession } from '@/hooks/useSession';
+
+SplashScreen.preventAutoHideAsync();
+
+/** Shows the splash screen until the login is known, then the matching screens. */
+function Navigation() {
+  const { state, retry } = useSession();
+  const loading = state.status === 'loading';
+
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
+
+  if (loading) return null;
+  if (state.status === 'error') return <ErrorState message={state.message} onRetry={retry} />;
+
+  const signedIn = state.status === 'signed-in';
+  return (
+    <Stack>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="index" options={{ title: 'Rooms' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+/** Root of the app. */
 export default function RootLayout() {
-  return <Stack />;
+  const dark = useColorScheme() === 'dark';
+  const base = dark ? DarkTheme : DefaultTheme;
+  const colors = Colors[dark ? 'dark' : 'light'];
+  const theme = { ...base, colors: { ...base.colors, primary: colors.primary } };
+
+  return (
+    <ThemeProvider value={theme}>
+      <SessionProvider>
+        <Navigation />
+      </SessionProvider>
+    </ThemeProvider>
+  );
 }
