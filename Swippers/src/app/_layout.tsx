@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 
 import { ErrorState } from '@/components/ErrorState';
 import { Colors } from '@/constants/theme';
@@ -22,8 +22,11 @@ function Navigation() {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);
 
-  if (loading) return null;
-  if (state.status === 'error') return <ErrorState message={state.message} onRetry={retry} />;
+  // At start the splash screen covers this; during a retry it is what shows.
+  if (loading) return <ActivityIndicator accessibilityLabel="Loading" style={styles.loading} />;
+  if (state.status === 'error') {
+    return <ErrorState message={`${state.message} Retrying automatically.`} onRetry={retry} />;
+  }
 
   const signedIn = state.status === 'signed-in';
   return (
@@ -55,3 +58,7 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: { flex: 1 },
+});

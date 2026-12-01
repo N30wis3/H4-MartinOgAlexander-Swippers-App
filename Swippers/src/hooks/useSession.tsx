@@ -2,14 +2,18 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Alert, AppState } from 'react-native';
 
 import { toAppError } from '../lib/errors';
+import { startPolling } from '../lib/polling';
 import { releaseDevice, syncDevice } from '../lib/roomChoice';
 import { resolveSession, type SessionState } from '../lib/session';
+import { singleFlight } from '../lib/singleFlight';
 import { supabase } from '../lib/supabase';
 import { choiceRepository } from '../repositories/choiceRepository';
 import { profileRepository } from '../repositories/profileRepository';
 import { serverRepository } from '../repositories/serverRepository';
 import { authService, type Provider } from '../services/authService';
 import { notificationService } from '../services/notificationService';
+
+const RETRY_INTERVAL_MS = 10_000;
 
 type Session = {
   state: SessionState | { status: 'loading' };
@@ -63,6 +67,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       appState.remove();
     };
   }, [refresh]);
+
+  // After a failed check, for example offline, keep trying until it works.
+  const failed = state.status === 'error';
+  useEffect(() => {
+    if (!failed) return;
+    const check = singleFlight(refresh);
+    return startPolling(() => void check(), AppState, RETRY_INTERVAL_MS);
+  }, [failed, refresh]);
 
   // Ties this phone's notifications to whoever is signed in.
   const userId = state.status === 'signed-in' ? state.profile.id : null;

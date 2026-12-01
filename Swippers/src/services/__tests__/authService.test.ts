@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { createAuthService } from '../authService';
 
-function setup(result: { type: string; url?: string }) {
+function setup(result: { type: string; url?: string }, world = { online: true, saved: false }) {
   const auth = {
     signInWithOAuth: jest.fn(async () => ({ data: { url: 'https://provider.test' }, error: null })),
     exchangeCodeForSession: jest.fn(async () => ({ error: null })),
@@ -10,12 +10,16 @@ function setup(result: { type: string; url?: string }) {
     getSession: jest.fn(),
   };
   const openBrowser = jest.fn(async () => result);
+  const forgetFailedRefresh = jest.fn();
   const service = createAuthService({
     client: { auth } as unknown as SupabaseClient,
     openBrowser,
     redirectUrl: () => 'siwppers://auth-callback',
+    isReachable: async () => world.online,
+    hasSavedLogin: async () => world.saved,
+    forgetFailedRefresh,
   });
-  return { auth, openBrowser, service };
+  return { auth, openBrowser, service, forgetFailedRefresh };
 }
 const back = (query: string) => ({ type: 'success', url: `siwppers://auth-callback${query}` });
 
@@ -84,4 +88,38 @@ test('a session that cannot be refreshed offline is an error, not signed out', a
 
   await expect(service.getUser()).rejects.toMatchObject({ code: 'network' });
   expect(auth.signOut).not.toHaveBeenCalled();
+});
+
+test('logging in without a connection is a failure, and no browser opens', async () => {
+  const { openBrowser, service } = setup({ type: 'cancel' }, { online: false, saved: false });
+
+  await expect(service.signIn('google')).rejects.toMatchObject({
+    code: 'network',
+    message: 'No connection. Check your internet and try again.',
+  });
+  expect(openBrowser).not.toHaveBeenCalled();
+});
+
+test('starting offline with a saved login fails at once, without renewing it', async () => {
+  const { auth, service } = setup({ type: 'cancel' }, { online: false, saved: true });
+
+  await expect(service.getUser()).rejects.toMatchObject({ code: 'network' });
+  expect(auth.getSession).not.toHaveBeenCalled();
+});
+
+test('offline without a saved login is simply signed out', async () => {
+  const { auth, service } = setup({ type: 'cancel' }, { online: false, saved: false });
+  auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+  await expect(service.getUser()).resolves.toBeNull();
+});
+
+test('back online, an earlier failed renewal is forgotten before the login is read', async () => {
+  const { auth, service, forgetFailedRefresh } = setup({ type: 'cancel' }, { online: true, saved: true });
+  auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+
+  await service.getUser();
+
+  expect(forgetFailedRefresh.mock.invocationCallOrder[0]).toBeLessThan(
+    auth.getSession.mock.invocationCallOrder[0],
+  );
 });
