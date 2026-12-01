@@ -2,6 +2,9 @@
 // that are missing: nothing is updated or deleted.
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import type { ServerMessage } from './poller';
+import { ROOM_IDS } from './rooms';
+
 /** The database operations the server needs. */
 export type Db = {
   /** The user id a login token belongs to, or null if it is not valid. */
@@ -46,6 +49,59 @@ export function createSupabaseDb(client: SupabaseClient): Db {
         .from('chatroom_user')
         .upsert(rows, { onConflict: 'chatroom_id,user_id', ignoreDuplicates: true });
       if (error) throw error;
+    },
+  };
+}
+
+const BATCH_SIZE = 100;
+
+/** Reads new messages of the chat rooms, and sender names, for notifications. */
+export function createMessageSource(client: SupabaseClient) {
+  return {
+    async fetchNewestTime(): Promise<string | null> {
+      const { data, error } = await client
+        .from('messages')
+        .select('sent_at')
+        .in('chatroom_id', ROOM_IDS)
+        .order('sent_at', { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return data[0]?.sent_at ?? null;
+    },
+
+    async fetchSince(sinceIso: string): Promise<ServerMessage[]> {
+      const messages: ServerMessage[] = [];
+      for (;;) {
+        const { data, error } = await client
+          .from('messages')
+          .select('id, chatroom_id, sender_id, message, sent_at')
+          .in('chatroom_id', ROOM_IDS)
+          .gte('sent_at', sinceIso)
+          .order('sent_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(messages.length, messages.length + BATCH_SIZE - 1);
+        if (error) throw error;
+        messages.push(
+          ...data.map((row) => ({
+            id: row.id,
+            roomId: row.chatroom_id,
+            senderId: row.sender_id,
+            sentAt: row.sent_at,
+            text: row.message,
+          })),
+        );
+        if (data.length < BATCH_SIZE) return messages;
+      }
+    },
+
+    async findName(userId: string): Promise<string | null> {
+      const { data, error } = await client
+        .from('users')
+        .select('fornavn, efternavn')
+        .eq('id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? `${data.fornavn} ${data.efternavn}`.trim() || null : null;
     },
   };
 }
