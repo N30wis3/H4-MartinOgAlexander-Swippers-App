@@ -1,5 +1,8 @@
 import type { Message } from '../models/message';
 
+/** Messages loaded per page. */
+export const PAGE_SIZE = 25;
+
 /**
  * Sort order for a chat: newest first, then by id. Timestamps come from one
  * database in one format, so comparing the strings keeps microsecond precision.
