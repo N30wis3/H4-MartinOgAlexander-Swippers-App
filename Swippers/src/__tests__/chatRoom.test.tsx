@@ -25,6 +25,8 @@ jest.mock('../hooks/useSession', () => ({
 }));
 const mockFeed = jest.fn();
 jest.mock('../hooks/useMessages', () => ({ useMessages: () => mockFeed() }));
+jest.mock('../hooks/usePhotoSending', () => ({ usePhotoSending: () => ({ busy: false, addPhoto: jest.fn() }) }));
+jest.mock('../repositories/photoRepository', () => ({ photoRepository: { url: (p: string) => p } }));
 
 const ready = {
   status: 'ready',
@@ -63,6 +65,7 @@ test('a room shows its name, its messages and the input field', async () => {
   expect(mockOptions).toHaveBeenCalledWith(expect.objectContaining({ title: 'General' }));
   expect(screen.getByText('Hi all')).toBeTruthy();
   expect(screen.getByPlaceholderText('Message')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Add photo' })).toBeTruthy();
 });
 
 test('a failed load can be retried', async () => {

@@ -9,9 +9,11 @@ import { MessageItem } from '@/components/MessageItem';
 import { findRoom } from '@/config/rooms';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
+import { photoRepository } from '@/repositories/photoRepository';
 import type { Room } from '@/models/room';
 
 import { useMessages } from '../../hooks/useMessages';
+import { usePhotoSending } from '../../hooks/usePhotoSending';
 import { useSession } from '../../hooks/useSession';
 
 /** An open chat room. Also the target of notification links. */
@@ -41,6 +43,7 @@ function Chat({ room, userId }: { room: Room; userId: string }) {
     room.id,
     userId,
   );
+  const photos = usePhotoSending(userId, send);
   const now = new Date();
 
   return (
@@ -71,6 +74,9 @@ function Chat({ room, userId }: { room: Room; userId: string }) {
                   sender={senders.get(item.senderId)}
                   own={item.senderId === userId}
                   now={now}
+                  photoUrl={
+                    item.content.kind === 'photo' ? photoRepository.url(item.content.path) : undefined
+                  }
                 />
               )}
               // The list is upside down, so its end is the oldest message.
@@ -82,7 +88,11 @@ function Chat({ room, userId }: { room: Room; userId: string }) {
             />
           )}
           <View style={{ paddingBottom: bottom }}>
-            <Composer busy={false} onSendText={(text) => send({ kind: 'text', text })} />
+            <Composer
+              busy={photos.busy}
+              onPickPhoto={photos.addPhoto}
+              onSendText={(text) => send({ kind: 'text', text })}
+            />
           </View>
         </>
       )}

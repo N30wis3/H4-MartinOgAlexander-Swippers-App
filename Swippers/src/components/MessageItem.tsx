@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
@@ -8,10 +9,17 @@ import type { Sender } from '@/models/profile';
 
 import { Avatar } from './Avatar';
 
-type Props = { message: Message; sender?: Sender; own: boolean; now: Date };
+type Props = {
+  message: Message;
+  sender?: Sender;
+  own: boolean;
+  now: Date;
+  /** Where to load the picture of a photo message from. */
+  photoUrl?: string;
+};
 
 /** One message: avatar, name, content and time. Own messages sit on the right. */
-export function MessageItem({ message, sender, own, now }: Props) {
+export function MessageItem({ message, sender, own, now, photoUrl }: Props) {
   const colors = useColors();
   const name = sender?.name ?? 'User';
   const textColor = own ? colors.onPrimary : colors.text;
@@ -21,11 +29,20 @@ export function MessageItem({ message, sender, own, now }: Props) {
       <Avatar name={name} url={sender?.avatarUrl} />
       <View style={[styles.column, own && styles.ownColumn]}>
         <Text style={[styles.meta, { color: colors.textSecondary }]}>{name}</Text>
-        <View style={[styles.bubble, { backgroundColor: own ? colors.primary : colors.backgroundElement }]}>
-          <Text selectable style={[styles.text, { color: textColor }]}>
-            {message.content.kind === 'text' ? message.content.text : 'Photo'}
-          </Text>
-        </View>
+        {message.content.kind === 'photo' ? (
+          <Image
+            source={{ uri: photoUrl }}
+            style={[styles.photo, { backgroundColor: colors.backgroundElement }]}
+            contentFit="cover"
+            accessibilityLabel="Photo"
+          />
+        ) : (
+          <View style={[styles.bubble, { backgroundColor: own ? colors.primary : colors.backgroundElement }]}>
+            <Text selectable style={[styles.text, { color: textColor }]}>
+              {message.content.text}
+            </Text>
+          </View>
+        )}
         <Text style={[styles.meta, { color: colors.textSecondary }]}>
           {formatTimestamp(message.sentAt, now)}
         </Text>
@@ -48,4 +65,5 @@ const styles = StyleSheet.create({
   bubble: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: Spacing.two },
   text: { fontSize: 16 },
   meta: { fontSize: 12 },
+  photo: { width: 220, height: 220, borderRadius: 18 },
 });

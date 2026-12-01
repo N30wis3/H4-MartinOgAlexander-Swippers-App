@@ -37,7 +37,15 @@
       ],
       "expo-image",
       "expo-web-browser",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Swippers uses the camera so you can send photos in a chat.",
+          "photosPermission": "Swippers uses your photos so you can send them in a chat.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
